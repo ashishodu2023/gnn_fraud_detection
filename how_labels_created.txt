@@ -1,0 +1,77 @@
+In a real‐world banking or payments environment, “fraud” labels rarely come pre‐packaged in a clean CSV—they’re the result of a multi‐step, operational process. Here’s a high‐level view of how true fraud labels are generated:
+
+    Rule‐Based & Automated Alerts
+
+        Velocity rules: e.g. more than 5 transactions in 1 minute from the same card → flag for review
+
+        Geo‐velocity rules: e.g. a card used in two distant cities within an hour
+
+        Blacklists/whitelists: known bad accounts or compromised merchant IDs
+
+    Customer Disputes & Chargebacks
+
+        A cardholder sees an unrecognized transaction on their statement and disputes it with their bank.
+
+        The issuer investigates; if they rule it unauthorized, the transaction becomes a chargeback.
+
+        Chargeback records provide a high‐precision “fraud” signal—any transaction that ends up charged back is labeled fraud.
+
+    Human Investigator Review
+
+        Specialized fraud‐ops teams manually review suspicious cases, drawing on:
+
+            Transaction history context
+
+            Device/browser fingerprints
+
+            IP‐geolocation anomalies
+
+            Merchant risk profiles
+
+        Investigators validate whether a transaction is indeed unauthorized or just unusual but legitimate.
+
+    External Data Feeds & Collaboration
+
+        Banks subscribe to consortium data—lists of compromised account numbers, stolen card dumps, malware‐infected merchant POS terminals.
+
+        These feeds help retroactively label past transactions when new breaches are discovered.
+
+    Model‐Driven Pre‐Labels (Weak Supervision)
+
+        Early‐stage anomaly detection or “first‐pass” machine learning models assign preliminary risk scores.
+
+        Transactions above a threshold go for manual or rules‐based review.
+
+        Analysts’ verdicts then become ground‐truth labels for retraining.
+
+    Time Lags & Label Drift
+
+        Fraud labels often arrive days or weeks after the transaction, once chargebacks or investigations conclude.
+
+        You need a label‐availability window: train on data up to T – Δ (e.g. 30 days ago), so you know which ones have finalized.
+
+Putting It Into Practice for Model Training
+
+    Event Stream Ingestion
+
+        Ingest real‐time authorization and clearing messages into your data lake.
+
+    Label Join
+
+        Periodically (e.g. daily), join transaction records with the chargeback/claims table on transaction ID.
+
+    “Positive” Class (Fraud)
+
+        All transactions with a settled chargeback or confirmed investigator flag.
+
+    “Negative” Class (Genuine)
+
+        Transactions older than your label‐availability window with no chargeback or dispute.
+
+    Handling Unlabeled (“Grey”) Cases
+
+        Transactions within the label‐window (e.g. last 30 days) are held out until finalized.
+
+        You can use them for “unlabeled” in a semi‐supervised approach or simply exclude them from training until they clear the window.
+
+By continuously ingesting disputes/chargebacks and closing the loop with your transaction data, you build a dynamic, high‐precision fraud label service that feeds directly into your GNN or any downstream model.
